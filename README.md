@@ -36,19 +36,19 @@ Winnow shows where the space on your Windows system drive went and gets it back 
 
 ## Install
 
-Requires Windows 10 or 11. In PowerShell 7:
+Requires Windows 10 or 11. No admin rights needed.
+
+Windows PowerShell 5.1, the one built into Windows, blocks scripts by default. First allow them for your account, or start the window with `powershell -ExecutionPolicy RemoteSigned` to allow them in that window only:
 
 ```powershell
-Install-Module Winnow
-winnow                  # the space map; changes nothing
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-In Windows PowerShell 5.1, the one built into Windows, the first time:
+Then, in Windows PowerShell or PowerShell 7:
 
 ```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   # Windows blocks all scripts by default
-Install-Module Winnow -Scope CurrentUser              # answer Y to the NuGet provider and the PSGallery prompts
-winnow
+Install-Module Winnow -Scope CurrentUser   # answer Y when asked to trust PSGallery
+winnow                                     # the space map; changes nothing
 ```
 
 To run from a clone instead: `git clone https://github.com/nebadesmondc/winnow.git`, then `.\winnow\tools\winnow.cmd`.
