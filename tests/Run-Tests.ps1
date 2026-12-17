@@ -387,6 +387,27 @@ Test-Case 'sentinel does not mistake a certificate bundle for a secret' {
     Assert-False $s.Blocked "a public certificate bundle was treated as a secret: $($s.Reason)"
 }
 
+Test-Case 'a .env blocks a folder unless its tool marks the folder as a cache' {
+    $sig = 'Signature: 8a477f597d28d172789f06886806bc55'
+    $cases = @(
+        @{ Name = 'untagged'; Tag = $null;              Files = @('pkg\templates\.env'); Blocked = $true }
+        @{ Name = 'tagged';   Tag = $sig;               Files = @('pkg\templates\.env'); Blocked = $false }
+        @{ Name = 'badtag';   Tag = 'Signature: other'; Files = @('pkg\templates\.env'); Blocked = $true }
+        @{ Name = 'tagkey';   Tag = $sig;               Files = @('pkg\templates\.env', 'pkg\id_rsa'); Blocked = $true }
+    )
+    foreach ($c in $cases) {
+        $d = Join-Path $sandbox "env-cache-$($c.Name)"
+        foreach ($f in $c.Files) {
+            $p = Join-Path $d $f
+            [void](New-Item -ItemType Directory -Path (Split-Path $p -Parent) -Force)
+            Set-Content -LiteralPath $p -Value 'KEY=template' -Encoding ascii
+        }
+        if ($c.Tag) { Set-Content -LiteralPath (Join-Path $d 'CACHEDIR.TAG') -Value $c.Tag -Encoding ascii }
+        $s = & $M { param($p) Test-WinnowSentinel -Path $p } $d
+        Assert-Equal $c.Blocked $s.Blocked "$($c.Name): blocked should be $($c.Blocked) ($($s.Reason))"
+    }
+}
+
 Test-Case 'a folder holding key material is shown as held back, never removable' {
     $d = Join-Path $sandbox 'keyed-cache'
     [void](New-Item -ItemType Directory -Path $d -Force)
