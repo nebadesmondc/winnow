@@ -23,7 +23,7 @@ Winnow shows where the space on your Windows system drive went and gets it back 
 
 ## Features
 
-- **Space map:** the whole system drive in about 30 seconds, split into the items below and Windows, programs, your files and app data. Hard-linked files count once.
+- **Space map:** the whole system drive in about a minute, split into the items below and Windows, programs, your files and app data. Hard-linked files count once.
 - **Four verdicts:** Clean (rebuilds itself), Move (needed, but not on this drive), Your call (only you can know), Hands off (Windows manages it).
 - **Tool caches:** npm, pnpm, pip, uv, Gradle, NuGet, Go, Pub and Playwright, located by asking each tool, including copies left behind after a cache was moved.
 - **Moves:** a tool cache goes to another drive and the tool is pointed at it; a WSL distribution is moved by WSL itself. The tool is asked to confirm the new location before the old copy is deleted, and `winnow undo` reverses any move.
