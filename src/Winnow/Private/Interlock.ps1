@@ -85,6 +85,8 @@ function Get-WinnowUpdateInFlight {
     }
 
     $markers = @('updating_version', '.updating', 'SquirrelSetup.log', 'installing')
+    # Squirrel keeps its log after every update; only a fresh one means it runs.
+    $logMarkers = @('SquirrelSetup.log')
     $found = New-Object System.Collections.Generic.List[object]
 
     # Update marker files
@@ -93,6 +95,10 @@ function Get-WinnowUpdateInFlight {
             foreach ($m in $markers) {
                 $mp = Join-Path $child.Path $m
                 if (Test-WinnowPathExists -Path $mp) {
+                    if ($logMarkers -contains $m) {
+                        $written = [System.IO.File]::GetLastWriteTimeUtc((ConvertTo-WinnowLongPath $mp))
+                        if (([datetime]::UtcNow - $written).TotalMinutes -gt 60) { continue }
+                    }
                     $found.Add([pscustomobject]@{
                         Root     = $child.Path
                         Evidence = "update marker file '$m' present"

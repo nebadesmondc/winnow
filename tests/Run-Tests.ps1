@@ -754,6 +754,19 @@ if ($env:CI) {
     }
 }
 
+Test-Case 'an update is in flight only while its marker is current' {
+    $root = Join-Path $sandbox 'inflight'
+    foreach ($a in 'OldLog', 'FreshLog', 'Marked') { [void](New-Item -ItemType Directory -Path (Join-Path $root $a) -Force) }
+    $old = Join-Path $root 'OldLog\SquirrelSetup.log'
+    Set-Content -LiteralPath $old -Value 'x' -Encoding ascii
+    (Get-Item -LiteralPath $old).LastWriteTime = (Get-Date).AddDays(-3)
+    Set-Content -LiteralPath (Join-Path $root 'FreshLog\SquirrelSetup.log') -Value 'x' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $root 'Marked\.updating') -Value 'x' -Encoding ascii
+    $held = @(& $M { param($r) Get-WinnowUpdateInFlight -SearchRoot $r } $root |
+        Where-Object { $_.Root -like "$root\*" } | ForEach-Object { Split-Path $_.Root -Leaf } | Sort-Object)
+    Assert-Equal 'FreshLog,Marked' ($held -join ',')
+}
+
 Test-Case 'cache folders are found by name, never inside packages, state, site data or another match' {
     $base = Join-Path $sandbox 'appdata-local'
     $roaming = Join-Path $sandbox 'appdata-roaming'
