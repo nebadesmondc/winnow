@@ -754,11 +754,13 @@ if ($env:CI) {
     }
 }
 
-Test-Case 'cache folders are found by name, never inside packages, state or another match' {
+Test-Case 'cache folders are found by name, never inside packages, state, site data or another match' {
     $base = Join-Path $sandbox 'appdata-local'
     $roaming = Join-Path $sandbox 'appdata-roaming'
     foreach ($d in @('Maker\App\Cache\inner\Cache', 'Maker\App\User Data\Default\Code Cache', 'Maker\App\Local Storage',
-                     'Tool\node_modules\pkg\cache', 'Temp\Cache', 'Packages\Pub.Thing_abc123\LocalCache\Cache')) {
+                     'Tool\node_modules\pkg\cache', 'Temp\Cache', 'Packages\Pub.Thing_abc123\LocalCache\Cache',
+                     'Maker\App\User Data\Default\Service Worker\CacheStorage', 'Maker\App\User Data\Default\Service Worker\ScriptCache',
+                     'Editor\WebStorage\28\CacheStorage')) {
         [void](New-Item -ItemType Directory -Path (Join-Path $base $d) -Force)
         Set-Content -LiteralPath (Join-Path (Join-Path $base $d) 'f.bin') -Value 'x' -Encoding ascii
     }

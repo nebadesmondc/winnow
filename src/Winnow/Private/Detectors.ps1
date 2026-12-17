@@ -26,12 +26,19 @@ $script:WinnowStateDirNames = @(
 # Never looked inside: installed packages can have folders with cache names.
 $script:WinnowPackageTreeNames = @('node_modules', 'site-packages', 'vendor')
 
+# Never looked inside: Chromium's site data stores. Chrome clears them with
+# cookies and site data, not with its cache; a CacheStorage inside one holds
+# what web apps keep for offline use.
+$script:WinnowSiteDataTreeNames = @('Service Worker', 'WebStorage', 'IndexedDB', 'File System',
+    'Local Storage', 'Session Storage')
+
 function Get-WinnowConventionalCacheCandidate {
     <#
     .SYNOPSIS
     Finds cache folders by name inside each app folder under %LOCALAPPDATA%
     and %APPDATA%, from the drive walk. Never returns a state folder, a folder
-    inside another match, or anything inside an installed package.
+    inside another match, or anything inside an installed package or a site
+    data store.
     #>
     [CmdletBinding()]
     param(
@@ -45,6 +52,7 @@ function Get-WinnowConventionalCacheCandidate {
     $cacheNames = New-Object 'System.Collections.Generic.HashSet[string]' ([string[]]$script:WinnowCacheDirNames, [System.StringComparer]::OrdinalIgnoreCase)
     $stateNames = New-Object 'System.Collections.Generic.HashSet[string]' ([string[]]$script:WinnowStateDirNames, [System.StringComparer]::OrdinalIgnoreCase)
     $packageNames = New-Object 'System.Collections.Generic.HashSet[string]' ([string[]]$script:WinnowPackageTreeNames, [System.StringComparer]::OrdinalIgnoreCase)
+    $siteDataNames = New-Object 'System.Collections.Generic.HashSet[string]' ([string[]]$script:WinnowSiteDataTreeNames, [System.StringComparer]::OrdinalIgnoreCase)
 
     foreach ($b in @('LOCALAPPDATA', 'APPDATA')) {
         $base = Get-WinnowEnvRoot -Base $b
@@ -65,7 +73,7 @@ function Get-WinnowConventionalCacheCandidate {
             $inside = $false
             for ($i = 0; $i -lt $segments.Count - 1; $i++) {
                 $s = $segments[$i]
-                if ($packageNames.Contains($s)) { $inside = $true; break }
+                if ($packageNames.Contains($s) -or $siteDataNames.Contains($s)) { $inside = $true; break }
                 if ($i -gt 0 -and $cacheNames.Contains($s) -and -not $stateNames.Contains($s)) { $inside = $true; break }
             }
             if ($inside) { continue }
