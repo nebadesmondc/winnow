@@ -816,6 +816,25 @@ Test-Case 'cache folders are found by name, never inside packages, state, site d
     Assert-True ($titles -contains 'Thing - Cache') "a Store app is not named by its package: $($titles -join ', ')"
 }
 
+Test-Case 'a map row names the root when two of its folders share a name' {
+    $top = & $M {
+        $walk = [pscustomobject]@{}
+        $walk | Add-Member -MemberType ScriptMethod -Name Children -Value {
+            param($p)
+            if ($p -like '*\Local') {
+                [pscustomobject]@{ Path = "$p\JetBrains"; Bytes = 500MB }
+                [pscustomobject]@{ Path = "$p\Microsoft"; Bytes = 400MB }
+            } else {
+                [pscustomobject]@{ Path = "$p\JetBrains"; Bytes = 300MB }
+            }
+        }
+        $roots = @([pscustomobject]@{ Path = 'C:\Users\me\AppData\Local'; Bytes = 900MB },
+                   [pscustomobject]@{ Path = 'C:\Users\me\AppData\Roaming'; Bytes = 300MB })
+        Get-WinnowAreaTop -Walk $walk -AreaRoots $roots -Roots $roots -Findings @()
+    }
+    Assert-Equal 'JetBrains (Local),Microsoft,JetBrains (Roaming)' (@($top | ForEach-Object { $_.Name }) -join ',')
+}
+
 Test-Case 'virtual disks: WSL and Docker are told apart from other disks' {
     $base = Join-Path $sandbox 'vdisks'
     foreach ($d in 'distro', 'Docker\wsl\disk', 'vm') { [void](New-Item -ItemType Directory -Path (Join-Path $base $d) -Force) }

@@ -159,9 +159,16 @@ function Get-WinnowAreaTop {
             if ($net -ge 100MB) {
                 $name = [System.IO.Path]::GetFileName($c.Path)
                 if ($name.Length -gt 24) { $name = $name.Substring(0, 21) + '...' }
-                $parts.Add([pscustomobject]@{ Name = $name; Bytes = $net })
+                $parts.Add([pscustomobject]@{ Name = $name; Bytes = $net; Root = [System.IO.Path]::GetFileName($ar.Path) })
             }
         }
     }
-    return @($parts | Sort-Object Bytes -Descending | Select-Object -First $Count)
+    $top = @($parts | Sort-Object Bytes -Descending | Select-Object -First $Count)
+    # Local and Roaming often hold a folder of the same name.
+    $shared = @($top | Group-Object Name | Where-Object Count -gt 1 | ForEach-Object Name)
+    return @($top | ForEach-Object {
+        $n = $_.Name
+        if ($shared -contains $n -and $_.Root) { $n = "$n ($($_.Root))" }
+        [pscustomobject]@{ Name = $n; Bytes = $_.Bytes }
+    })
 }
