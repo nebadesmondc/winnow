@@ -27,7 +27,7 @@
             Tags         = @('Disk', 'DiskSpace', 'Cleanup', 'Cache', 'WSL', 'Docker', 'Developer', 'Windows')
             ProjectUri   = 'https://github.com/nebadesmondc/winnow'
             LicenseUri   = 'https://github.com/nebadesmondc/winnow/blob/master/LICENSE'
-            ReleaseNotes = 'https://github.com/nebadesmondc/winnow/releases'
+            ReleaseNotes = 'https://github.com/nebadesmondc/winnow/blob/master/CHANGELOG.md'
         }
     }
 }
