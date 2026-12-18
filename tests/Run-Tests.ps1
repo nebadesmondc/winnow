@@ -387,6 +387,27 @@ Test-Case 'sentinel does not mistake a certificate bundle for a secret' {
     Assert-False $s.Blocked "a public certificate bundle was treated as a secret: $($s.Reason)"
 }
 
+Test-Case 'a .env blocks a folder unless its tool marks the folder as a cache' {
+    $sig = 'Signature: 8a477f597d28d172789f06886806bc55'
+    $cases = @(
+        @{ Name = 'untagged'; Tag = $null;              Files = @('pkg\templates\.env'); Blocked = $true }
+        @{ Name = 'tagged';   Tag = $sig;               Files = @('pkg\templates\.env'); Blocked = $false }
+        @{ Name = 'badtag';   Tag = 'Signature: other'; Files = @('pkg\templates\.env'); Blocked = $true }
+        @{ Name = 'tagkey';   Tag = $sig;               Files = @('pkg\templates\.env', 'pkg\id_rsa'); Blocked = $true }
+    )
+    foreach ($c in $cases) {
+        $d = Join-Path $sandbox "env-cache-$($c.Name)"
+        foreach ($f in $c.Files) {
+            $p = Join-Path $d $f
+            [void](New-Item -ItemType Directory -Path (Split-Path $p -Parent) -Force)
+            Set-Content -LiteralPath $p -Value 'KEY=template' -Encoding ascii
+        }
+        if ($c.Tag) { Set-Content -LiteralPath (Join-Path $d 'CACHEDIR.TAG') -Value $c.Tag -Encoding ascii }
+        $s = & $M { param($p) Test-WinnowSentinel -Path $p } $d
+        Assert-Equal $c.Blocked $s.Blocked "$($c.Name): blocked should be $($c.Blocked) ($($s.Reason))"
+    }
+}
+
 Test-Case 'a folder holding key material is shown as held back, never removable' {
     $d = Join-Path $sandbox 'keyed-cache'
     [void](New-Item -ItemType Directory -Path $d -Force)
@@ -754,11 +775,26 @@ if ($env:CI) {
     }
 }
 
-Test-Case 'cache folders are found by name, never inside packages, state or another match' {
+Test-Case 'an update is in flight only while its marker is current' {
+    $root = Join-Path $sandbox 'inflight'
+    foreach ($a in 'OldLog', 'FreshLog', 'Marked') { [void](New-Item -ItemType Directory -Path (Join-Path $root $a) -Force) }
+    $old = Join-Path $root 'OldLog\SquirrelSetup.log'
+    Set-Content -LiteralPath $old -Value 'x' -Encoding ascii
+    (Get-Item -LiteralPath $old).LastWriteTime = (Get-Date).AddDays(-3)
+    Set-Content -LiteralPath (Join-Path $root 'FreshLog\SquirrelSetup.log') -Value 'x' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $root 'Marked\.updating') -Value 'x' -Encoding ascii
+    $held = @(& $M { param($r) Get-WinnowUpdateInFlight -SearchRoot $r } $root |
+        Where-Object { $_.Root -like "$root\*" } | ForEach-Object { Split-Path $_.Root -Leaf } | Sort-Object)
+    Assert-Equal 'FreshLog,Marked' ($held -join ',')
+}
+
+Test-Case 'cache folders are found by name, never inside packages, state, site data or another match' {
     $base = Join-Path $sandbox 'appdata-local'
     $roaming = Join-Path $sandbox 'appdata-roaming'
     foreach ($d in @('Maker\App\Cache\inner\Cache', 'Maker\App\User Data\Default\Code Cache', 'Maker\App\Local Storage',
-                     'Tool\node_modules\pkg\cache', 'Temp\Cache', 'Packages\Pub.Thing_abc123\LocalCache\Cache')) {
+                     'Tool\node_modules\pkg\cache', 'Temp\Cache', 'Packages\Pub.Thing_abc123\LocalCache\Cache',
+                     'Maker\App\User Data\Default\Service Worker\CacheStorage', 'Maker\App\User Data\Default\Service Worker\ScriptCache',
+                     'Editor\WebStorage\28\CacheStorage')) {
         [void](New-Item -ItemType Directory -Path (Join-Path $base $d) -Force)
         Set-Content -LiteralPath (Join-Path (Join-Path $base $d) 'f.bin') -Value 'x' -Encoding ascii
     }
@@ -778,6 +814,25 @@ Test-Case 'cache folders are found by name, never inside packages, state or anot
     Assert-Equal 'Maker\App\Cache,Maker\App\User Data\Default\Code Cache,Packages\Pub.Thing_abc123\LocalCache\Cache' ($rel -join ',')
     $titles = @($found | ForEach-Object { $_.Extra.Title })
     Assert-True ($titles -contains 'Thing - Cache') "a Store app is not named by its package: $($titles -join ', ')"
+}
+
+Test-Case 'a map row names the root when two of its folders share a name' {
+    $top = & $M {
+        $walk = [pscustomobject]@{}
+        $walk | Add-Member -MemberType ScriptMethod -Name Children -Value {
+            param($p)
+            if ($p -like '*\Local') {
+                [pscustomobject]@{ Path = "$p\JetBrains"; Bytes = 500MB }
+                [pscustomobject]@{ Path = "$p\Microsoft"; Bytes = 400MB }
+            } else {
+                [pscustomobject]@{ Path = "$p\JetBrains"; Bytes = 300MB }
+            }
+        }
+        $roots = @([pscustomobject]@{ Path = 'C:\Users\me\AppData\Local'; Bytes = 900MB },
+                   [pscustomobject]@{ Path = 'C:\Users\me\AppData\Roaming'; Bytes = 300MB })
+        Get-WinnowAreaTop -Walk $walk -AreaRoots $roots -Roots $roots -Findings @()
+    }
+    Assert-Equal 'JetBrains (Local),Microsoft,JetBrains (Roaming)' (@($top | ForEach-Object { $_.Name }) -join ',')
 }
 
 Test-Case 'virtual disks: WSL and Docker are told apart from other disks' {

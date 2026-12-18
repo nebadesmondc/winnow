@@ -23,7 +23,7 @@ Winnow shows where the space on your Windows system drive went and gets it back 
 
 ## Features
 
-- **Space map:** the whole system drive in about 30 seconds, split into the items below and Windows, programs, your files and app data. Hard-linked files count once.
+- **Space map:** the whole system drive in about a minute, split into the items below and Windows, programs, your files and app data. Hard-linked files count once.
 - **Four verdicts:** Clean (rebuilds itself), Move (needed, but not on this drive), Your call (only you can know), Hands off (Windows manages it).
 - **Tool caches:** npm, pnpm, pip, uv, Gradle, NuGet, Go, Pub and Playwright, located by asking each tool, including copies left behind after a cache was moved.
 - **Moves:** a tool cache goes to another drive and the tool is pointed at it; a WSL distribution is moved by WSL itself. The tool is asked to confirm the new location before the old copy is deleted, and `winnow undo` reverses any move.
@@ -36,19 +36,19 @@ Winnow shows where the space on your Windows system drive went and gets it back 
 
 ## Install
 
-Requires Windows 10 or 11. In PowerShell 7:
+Requires Windows 10 or 11. No admin rights needed.
+
+Windows PowerShell 5.1, the one built into Windows, blocks scripts by default. First allow them for your account, or start the window with `powershell -ExecutionPolicy RemoteSigned` to allow them in that window only:
 
 ```powershell
-Install-Module Winnow
-winnow                  # the space map; changes nothing
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-In Windows PowerShell 5.1, the one built into Windows, the first time:
+Then, in Windows PowerShell or PowerShell 7:
 
 ```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   # Windows blocks all scripts by default
-Install-Module Winnow -Scope CurrentUser              # answer Y to the NuGet provider and the PSGallery prompts
-winnow
+Install-Module Winnow -Scope CurrentUser   # answer Y when asked to trust PSGallery
+winnow                                     # the space map; changes nothing
 ```
 
 To run from a clone instead: `git clone https://github.com/nebadesmondc/winnow.git`, then `.\winnow\tools\winnow.cmd`.
@@ -72,7 +72,7 @@ For scripts, `Get-WinnowReport` returns the report object, `Invoke-WinnowClean -
 Each [release](https://github.com/nebadesmondc/winnow/releases) lists the SHA-256 of every file, and its zip carries a GitHub build attestation:
 
 ```powershell
-gh attestation verify Winnow-0.1.0.zip --repo nebadesmondc/winnow
+gh attestation verify Winnow-0.1.1.zip --repo nebadesmondc/winnow
 ```
 
 To check an installed copy, download the release's `SHA256SUMS.txt` and run this next to it; no output means every file matches:

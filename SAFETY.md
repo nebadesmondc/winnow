@@ -71,9 +71,10 @@ Check 12 has one exception: the folder a move record names as its destination, s
 
 - **Size and age:** each rule sets a minimum size, some a minimum age.
 - **In use:** a folder a running program executes from is held back, and so is anything whose app a rule needs closed.
-- **Updates:** an app folder with an update marker or a running installer is held back for the whole run, as is an editor whose installed update waits for a restart, with the installer it downloaded.
+- **Updates:** an app folder with an update marker or a running installer is held back for the whole run, as is an editor whose installed update waits for a restart, with the installer it downloaded. Squirrel's `SquirrelSetup.log` counts only when written in the last hour, since it stays after every update.
 - **Open files:** the item is flagged; cleaning will be partial until the app is closed.
-- **Sentinel:** key material (`id_rsa*`, `.env`, `*.pfx`, `*.kdbx`, a `.pem` holding a private key) or a virtual disk in a folder holds it back for good. Three or more documents or media files turn a Clean item into Your call.
+- **Sentinel:** key material (`id_rsa*`, `.env`, `*.pfx`, `*.kdbx`, a `.pem` holding a private key) or a virtual disk in a folder holds it back for good. The one exception is a `.env` in a folder its tool marks as a cache with a standard `CACHEDIR.TAG`, such as uv's: packages ship template `.env` files. Three or more documents or media files turn a Clean item into Your call.
+- **Site data:** nothing inside a browser's `Service Worker`, `IndexedDB`, `Local Storage`, `Session Storage`, `File System` or `WebStorage` folder is offered; Chrome clears those with cookies and site data, not with its cache.
 - **Older versions:** offered only when the app is shown to use a newer one: the build its manifest names, the extensions its `extensions.json` loads, the newest `app-*` folder.
 - **Overlap:** a tool's rule claims its folders; detectors skip anything inside or around them.
 

@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - build/**
+      - CHANGELOG.md
       - .github/workflows/release.yml
       - src/Winnow/Winnow.psd1
 

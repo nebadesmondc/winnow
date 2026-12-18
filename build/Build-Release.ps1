@@ -8,9 +8,25 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$source = Join-Path (Split-Path $PSScriptRoot -Parent) 'src\Winnow'
+$repoRoot = Split-Path $PSScriptRoot -Parent
+$source = Join-Path $repoRoot 'src\Winnow'
 $version = (Test-ModuleManifest -Path (Join-Path $source 'Winnow.psd1')).Version.ToString()
 if ($Tag -and $Tag -ne "v$version") { throw "Tag $Tag does not match the manifest version $version." }
+
+$changes = New-Object System.Collections.Generic.List[string]
+$inEntry = $false
+foreach ($line in (Get-Content -LiteralPath (Join-Path $repoRoot 'CHANGELOG.md'))) {
+    if ($line -match '^## ') {
+        if ($inEntry) { break }
+        $inEntry = $line -match "^## \[v$([regex]::Escape($version))\]"
+        continue
+    }
+    if ($inEntry) { $changes.Add($line) }
+}
+$changeText = ($changes -join "`n").Trim()
+if (-not $changeText) { throw "CHANGELOG.md has no entry for $version." }
+# notes.md is written as ASCII; anything else would reach the release as '?'.
+if ($changeText -match '[^\x00-\x7F]') { throw "The CHANGELOG.md entry for $version has non-ASCII characters." }
 
 if (Test-Path -LiteralPath $OutDir) { Remove-Item -LiteralPath $OutDir -Recurse -Force }
 $module = Join-Path $OutDir 'Winnow'
@@ -47,7 +63,10 @@ if ($Repository) {
     $install = "[Install](https://github.com/$Repository#install) in the README"
     $verify = "[Verify a release](https://github.com/$Repository#verify-a-release) in the README"
 }
-$notes = @(
+$notes = @($changeText -split "`n") + @(
+    ''
+    '### Install'
+    ''
     'Install from the PowerShell Gallery:'
     ''
     "${fence}powershell"

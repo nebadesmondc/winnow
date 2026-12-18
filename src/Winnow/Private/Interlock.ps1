@@ -85,6 +85,8 @@ function Get-WinnowUpdateInFlight {
     }
 
     $markers = @('updating_version', '.updating', 'SquirrelSetup.log', 'installing')
+    # Squirrel keeps its log after every update; only a fresh one means it runs.
+    $logMarkers = @('SquirrelSetup.log')
     $found = New-Object System.Collections.Generic.List[object]
 
     # Update marker files
@@ -93,6 +95,10 @@ function Get-WinnowUpdateInFlight {
             foreach ($m in $markers) {
                 $mp = Join-Path $child.Path $m
                 if (Test-WinnowPathExists -Path $mp) {
+                    if ($logMarkers -contains $m) {
+                        $written = [System.IO.File]::GetLastWriteTimeUtc((ConvertTo-WinnowLongPath $mp))
+                        if (([datetime]::UtcNow - $written).TotalMinutes -gt 60) { continue }
+                    }
                     $found.Add([pscustomobject]@{
                         Root     = $child.Path
                         Evidence = "update marker file '$m' present"
@@ -278,8 +284,15 @@ function Test-WinnowSentinel {
 
     if ($entry.BlockedFiles -gt 0) {
         $listed = @($Walk.BlockedUnder($canon))
-        # Certificate bundles (certifi's cacert.pem) are public.
-        $real = @($listed | Where-Object { -not ($_ -like '*.pem' -and -not (Test-WinnowPemPrivateKey -Path $_)) })
+        # Certificate bundles (certifi's cacert.pem) are public. In a folder its
+        # tool marks as a cache, a .env came with a package as a template.
+        $tagged = Test-WinnowCacheDirTag -Path $canon
+        $real = @($listed | Where-Object {
+            $name = [System.IO.Path]::GetFileName($_)
+            if ($name -like '*.pem' -and -not (Test-WinnowPemPrivateKey -Path $_)) { return $false }
+            if ($tagged -and $name -eq '.env') { return $false }
+            return $true
+        })
         # The walk lists a bounded number of paths; any it did not list count.
         if ($real.Count -gt 0 -or $listed.Count -lt $entry.BlockedFiles) {
             $names = @($real | ForEach-Object { [System.IO.Path]::GetFileName($_) } | Select-Object -Unique -First 3)
@@ -300,6 +313,27 @@ function Test-WinnowSentinel {
         $verdict.Reason = "holds $($entry.DocumentFiles) document or media files, unusual for a cache"
     }
     return $verdict
+}
+
+function Test-WinnowCacheDirTag {
+    <#
+    .SYNOPSIS
+    True when a folder holds a CACHEDIR.TAG with the standard signature, the
+    mark tools such as uv put on folders that hold only cache.
+    https://bford.info/cachedir/
+    #>
+    param([Parameter(Mandatory)][string]$Path)
+
+    $tag = ConvertTo-WinnowLongPath (Join-Path $Path 'CACHEDIR.TAG')
+    $reader = $null
+    try {
+        $reader = New-Object System.IO.StreamReader($tag)
+        return ($reader.ReadLine() -ceq 'Signature: 8a477f597d28d172789f06886806bc55')
+    } catch {
+        return $false
+    } finally {
+        if ($reader) { $reader.Dispose() }
+    }
 }
 
 function Test-WinnowPemPrivateKey {
