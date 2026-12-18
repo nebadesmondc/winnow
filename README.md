@@ -72,7 +72,7 @@ For scripts, `Get-WinnowReport` returns the report object, `Invoke-WinnowClean -
 Each [release](https://github.com/nebadesmondc/winnow/releases) lists the SHA-256 of every file, and its zip carries a GitHub build attestation:
 
 ```powershell
-gh attestation verify Winnow-0.1.0.zip --repo nebadesmondc/winnow
+gh attestation verify Winnow-0.1.1.zip --repo nebadesmondc/winnow
 ```
 
 To check an installed copy, download the release's `SHA256SUMS.txt` and run this next to it; no output means every file matches:

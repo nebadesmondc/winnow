@@ -1,6 +1,6 @@
 @{
     RootModule        = 'Winnow.psm1'
-    ModuleVersion     = '0.1.0'
+    ModuleVersion     = '0.1.1'
     GUID              = 'b7c4e1a2-9d3f-4a58-8e21-6f0c5d9b3a74'
     Author            = 'Winnow contributors'
     CompanyName       = 'Winnow contributors'
